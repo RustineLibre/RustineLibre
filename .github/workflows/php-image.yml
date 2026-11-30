@@ -11,6 +11,7 @@ on:
       - '.github/workflows/php-image.yml'
   push:
     branches:
+      - staging
       - main
     paths:
       - 'api/**'
