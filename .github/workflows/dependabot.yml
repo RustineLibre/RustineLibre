@@ -25,8 +25,11 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      # Only on staging (preprod): main is production and must never receive
+      # an automatic merge, only staging -> main PRs.
       - name: Enable auto-merge
         if: |
+          github.event.pull_request.base.ref == 'staging' &&
           contains(fromJSON('["patch","minor"]'), vars.DEPENDABOT_AUTOMERGE) &&
           steps.meta.outputs.update-type != 'version-update:semver-major' &&
           (steps.meta.outputs.dependency-type == 'direct:development' ||

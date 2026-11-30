@@ -11,8 +11,8 @@ on:
       REGISTRY_PASSWORD:
         required: true
 
-# Memes images que build.yml, mais poussees sur le registry Scaleway, avec un unique tag
-# "prod-sha-xxxxxxx" (tag git) ou "nonprod-sha-xxxxxxx" (main) : l'ArgoCD Image Updater
+# Images poussees sur le registry Scaleway, avec un unique tag
+# "prod-sha-xxxxxxx" (branche main) ou "nonprod-sha-xxxxxxx" (branche staging) : l'ArgoCD Image Updater
 # (opentofu-scaleway-infra-mut/2_environments/3_k8s_objects/argocd_sites.tf,
 # allowTags = "regexp:^${terraform.workspace}-") ne suit que ces tags.
 # Le prefixe est porte par le tag lui-meme et non par le flavor : type=sha a un prefixe
@@ -20,7 +20,7 @@ on:
 env:
   REGISTRY: rg.fr-par.scw.cloud
   IMAGE_REPOSITORY: rg.fr-par.scw.cloud/infra-mut-cr-scw
-  IMAGE_TAGS: type=sha,prefix=${{ github.ref_type == 'tag' && 'prod-' || 'nonprod-' }}sha-
+  IMAGE_TAGS: type=sha,prefix=${{ github.ref == 'refs/heads/main' && 'prod-' || 'nonprod-' }}sha-
   TAG_FLAVOR: latest=false
 
 jobs:
@@ -79,7 +79,7 @@ jobs:
     - name: Define Env
       run: |
         set -o pipefail
-        if [[ "${{ github.ref }}" == *"tag"* ]]; then
+        if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
             URL=${{ secrets.domain }}
             SITE_KEY=${{ vars.PROD_CF_TURNSTILE_SITE_KEY }}
         else
@@ -166,12 +166,12 @@ jobs:
           type=gha,scope=refs/heads/main-pwa
 
   # On attend que php et pwa aient ete construits/scannes avec succes avant de construire caddy.
-  # Tag de release => prod (app_caddy), sinon preprod (app_caddypreprod).
+  # Branche main => prod (app_caddy), sinon preprod (app_caddypreprod).
   build-push-caddy:
     needs: [build-push-php-pwa]
     runs-on: ubuntu-latest
     env:
-      CADDY_TARGET: ${{ github.ref_type == 'tag' && 'app_caddy' || 'app_caddypreprod' }}
+      CADDY_TARGET: ${{ github.ref == 'refs/heads/main' && 'app_caddy' || 'app_caddypreprod' }}
 
     steps:
     - name: Checkout code
