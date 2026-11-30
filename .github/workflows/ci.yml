@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches:
+      - staging
       - main
       - dev
   pull_request: ~
@@ -50,7 +51,7 @@ jobs:
       - name: Define wa env
         run: |
           set -o pipefail
-          if [[ "${{ github.ref }}" == *"tag"* ]]; then
+          if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
               URL=${{ secrets.domain }}
           else
             if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
