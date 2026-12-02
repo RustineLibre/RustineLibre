@@ -34,6 +34,12 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
 
+    # Date du build, passee en build-arg : invalide une fois par jour la couche "apk upgrade"
+    # du Dockerfile, sinon le cache GHA rejoue un vieil upgrade et Trivy remonte des failles
+    # Alpine deja corrigees.
+    - name: Define apk cache bust
+      run: echo "APK_CACHE_BUST=$(date -u +%F)" >> "$GITHUB_ENV"
+
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
 
@@ -57,6 +63,7 @@ jobs:
       with:
         context: api
         target: app_php
+        build-args: APK_CACHE_BUST=${{ env.APK_CACHE_BUST }}
         tags: ${{ steps.meta-php.outputs.tags }}
         labels: ${{ steps.meta-php.outputs.labels }}
         load: true
@@ -145,6 +152,7 @@ jobs:
       with:
         context: api
         target: app_php
+        build-args: APK_CACHE_BUST=${{ env.APK_CACHE_BUST }}
         tags: ${{ steps.meta-php.outputs.tags }}
         labels: ${{ steps.meta-php.outputs.labels }}
         push: true
@@ -177,6 +185,12 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
 
+    # Date du build, passee en build-arg : invalide une fois par jour la couche "apk upgrade"
+    # du Dockerfile, sinon le cache GHA rejoue un vieil upgrade et Trivy remonte des failles
+    # Alpine deja corrigees.
+    - name: Define apk cache bust
+      run: echo "APK_CACHE_BUST=$(date -u +%F)" >> "$GITHUB_ENV"
+
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
 
@@ -200,6 +214,7 @@ jobs:
       with:
         context: api
         target: ${{ env.CADDY_TARGET }}
+        build-args: APK_CACHE_BUST=${{ env.APK_CACHE_BUST }}
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
         load: true
@@ -224,6 +239,7 @@ jobs:
       with:
         context: api
         target: ${{ env.CADDY_TARGET }}
+        build-args: APK_CACHE_BUST=${{ env.APK_CACHE_BUST }}
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
         push: true
