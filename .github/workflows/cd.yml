@@ -2,12 +2,19 @@ name: CD
 
 # staging (branche par defaut) => preprod (images nonprod-sha-*), main => prod (images prod-sha-*).
 # Plus de deploiement sur tag Git.
+# weekly : reconstruction hebdomadaire sans cache du meme commit (declenchee chaque lundi
+# par php-image.yml), pour embarquer les correctifs Alpine/PHP/Node publies depuis.
 on:
   push:
     branches:
       - staging
       - main
-  workflow_dispatch: ~
+  workflow_dispatch:
+    inputs:
+      weekly:
+        description: Reconstruction hebdomadaire (sans cache, tag suffixe -weekly-AAAAMMJJ)
+        type: boolean
+        default: false
 
 # Un build par branche a la fois, sans annuler celui en cours : chaque push doit produire son image.
 concurrency:
@@ -22,8 +29,18 @@ permissions:
   
 jobs:
 
+  # Le CD ne construit et ne pousse les images (donc ne deploie) que si la CI passe sur ce
+  # commit, y compris en mode weekly : un nouvel avis composer audit bloque aussi le rebuild.
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
   build-scaleway:
     name: Build Scaleway
+    needs: [ci]
     uses: ./.github/workflows/build-scaleway.yml
+    with:
+      weekly: ${{ inputs.weekly == true }}
     secrets: inherit
 

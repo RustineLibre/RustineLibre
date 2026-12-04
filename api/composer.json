@@ -73,6 +73,13 @@
             "*": "dist"
         },
         "sort-packages": true,
+        "audit": {
+            "abandoned": "report",
+            "ignore": {
+                "CVE-2026-49858": "JSON:API and HAL normalizers only; this API exposes jsonld only. No fix in API Platform 3.x.",
+                "CVE-2026-54164": "Accepted risk until the API Platform 4 upgrade: no fix in API Platform 3.x."
+            }
+        },
         "allow-plugins": {
             "composer/package-versions-deprecated": true,
             "symfony/flex": true,
