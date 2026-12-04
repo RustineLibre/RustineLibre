@@ -13,6 +13,11 @@ on:
       SENTRY_AUTH_TOKEN:
         description: Optional, source maps are uploaded to Sentry only when set
         required: false
+    inputs:
+      weekly:
+        description: Reconstruction hebdomadaire, sans cache, avec un tag suffixe par la date
+        type: boolean
+        default: false
 
 # Images poussees sur le registry Scaleway, avec un unique tag
 # "prod-sha-xxxxxxx" (branche main) ou "nonprod-sha-xxxxxxx" (branche staging) : l'ArgoCD Image Updater
@@ -20,10 +25,14 @@ on:
 # allowTags = "regexp:^${terraform.workspace}-") ne suit que ces tags.
 # Le prefixe est porte par le tag lui-meme et non par le flavor : type=sha a un prefixe
 # par defaut ("sha-") qui ecrase le prefixe global du flavor.
+# Reconstruction hebdomadaire (input weekly, declenchee par php-image.yml) : meme commit,
+# images reconstruites sans cache depuis des images de base fraiches, et tag
+# "prod-sha-xxxxxxx-weekly-AAAAMMJJ". Ce tag est nouveau, donc l'Image Updater
+# (updateStrategy newest-build) le deploie ; un tag existant reecrit ne le serait pas.
 env:
   REGISTRY: rg.fr-par.scw.cloud
   IMAGE_REPOSITORY: rg.fr-par.scw.cloud/infra-mut-cr-scw
-  IMAGE_TAGS: type=sha,prefix=${{ github.ref == 'refs/heads/main' && 'prod-' || 'nonprod-' }}sha-
+  IMAGE_TAGS: type=sha,prefix=${{ github.ref == 'refs/heads/main' && 'prod-' || 'nonprod-' }}sha-,suffix=${{ inputs.weekly && '-weekly-{{date ''YYYYMMDD''}}' || '' }}
   TAG_FLAVOR: latest=false
 
 jobs:
@@ -63,6 +72,10 @@ jobs:
         tags: ${{ steps.meta-php.outputs.tags }}
         labels: ${{ steps.meta-php.outputs.labels }}
         load: true
+        # Reconstruction hebdomadaire : image de base re-tiree et aucune couche reprise du cache.
+        # Le push plus bas reutilise ensuite les couches fraiches du builder : c'est l'image scannee.
+        pull: ${{ inputs.weekly }}
+        no-cache: ${{ inputs.weekly }}
         cache-from: |
           type=gha,scope=${{ github.ref }}-php
           type=gha,scope=refs/heads/main-php
@@ -133,6 +146,8 @@ jobs:
         target: prod
         pull: true
         load: true
+        # Reconstruction hebdomadaire : aucune couche reprise du cache
+        no-cache: ${{ inputs.weekly }}
         tags: ${{ steps.meta-pwa.outputs.tags }}
         labels: ${{ steps.meta-pwa.outputs.labels }}
         build-args: ${{ env.PWA_BUILD_ARGS }}
@@ -223,6 +238,9 @@ jobs:
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
         load: true
+        # Reconstruction hebdomadaire : image de base re-tiree et aucune couche reprise du cache
+        pull: ${{ inputs.weekly }}
+        no-cache: ${{ inputs.weekly }}
         cache-from: |
           type=gha,scope=${{ github.ref }}-caddy
           type=gha,scope=refs/heads/main-caddy
