@@ -29,8 +29,16 @@ permissions:
   
 jobs:
 
+  # Le CD ne construit et ne pousse les images (donc ne deploie) que si la CI passe sur ce
+  # commit, y compris en mode weekly : un nouvel avis composer audit bloque aussi le rebuild.
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
   build-scaleway:
     name: Build Scaleway
+    needs: [ci]
     uses: ./.github/workflows/build-scaleway.yml
     with:
       weekly: ${{ inputs.weekly == true }}
