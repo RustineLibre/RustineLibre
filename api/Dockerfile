@@ -12,6 +12,9 @@ WORKDIR /srv/app
 COPY --from=mlocati/php-extension-installer --link /usr/bin/install-php-extensions /usr/local/bin/
 
 # persistent / runtime deps (apk upgrade pulls Alpine fixes published after the base image)
+# APK_CACHE_BUST (the build date, passed by the CD) invalidates this layer once a day: without it
+# the GHA cache would replay an old apk upgrade and Trivy would flag fixes already in Alpine.
+ARG APK_CACHE_BUST
 RUN apk upgrade --no-cache && apk add --no-cache \
 		acl \
 		fcgi \
@@ -114,7 +117,8 @@ RUN xcaddy build \
 # Caddy image
 FROM caddy:2.11.9-alpine AS app_caddy
 
-# apk upgrade pulls Alpine fixes published after the base image
+# apk upgrade pulls Alpine fixes published after the base image (see APK_CACHE_BUST in app_php)
+ARG APK_CACHE_BUST
 RUN apk upgrade --no-cache
 
 WORKDIR /srv/app
