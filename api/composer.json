@@ -77,7 +77,12 @@
             "abandoned": "report",
             "ignore": {
                 "CVE-2026-49858": "JSON:API and HAL normalizers only; this API exposes jsonld only. No fix in API Platform 3.x.",
-                "CVE-2026-54164": "Accepted risk until the API Platform 4 upgrade: no fix in API Platform 3.x."
+                "CVE-2026-54164": "Accepted risk until the API Platform 4 upgrade: no fix in API Platform 3.x.",
+                "GHSA-74mw-9v8j-74g2": "Fixed only in API Platform 4.4.11 (major upgrade, not in TMA scope). Accepted until the API Platform 4 upgrade.",
+                "GHSA-w5jw-x8fm-533g": "Fixed only in API Platform 4.4.9 (major upgrade, not in TMA scope). Accepted until the API Platform 4 upgrade.",
+                "GHSA-cwhh-732q-p35c": "Fixed only in API Platform 4.4.7 (major upgrade, not in TMA scope). Accepted until the API Platform 4 upgrade.",
+                "GHSA-8v47-3hr7-pqm3": "Property-level securityPostDenormalize only; this API uses it at operation level. Fixed only in API Platform 4.4.7.",
+                "GHSA-35f3-vw58-447m": "GraphQL only; this API does not expose GraphQL. Fixed only in API Platform 4.4.7."
             }
         },
         "allow-plugins": {
