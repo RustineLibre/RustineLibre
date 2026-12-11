@@ -112,7 +112,8 @@ RUN xcaddy build \
 	--replace google.golang.org/grpc=google.golang.org/grpc@v1.83.2 \
 	--replace github.com/getkin/kin-openapi=github.com/getkin/kin-openapi@v0.149.0 \
 	--replace golang.org/x/net=golang.org/x/net@v0.62.0 \
-	--replace github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.6
+	--replace github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.6 \
+	--replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.5
 
 # Caddy image
 FROM caddy:2.11.9-alpine AS app_caddy
