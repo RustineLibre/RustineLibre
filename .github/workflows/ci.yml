@@ -1,10 +1,10 @@
 name: CI
 
+# Sur staging et main, la CI est lancee par le CD (cd.yml, workflow_call) avant le build
+# des images : pas de declencheur push ici pour ces branches, sinon elle tournerait deux fois.
 on:
   push:
     branches:
-      - staging
-      - main
       - dev
   pull_request: ~
   workflow_dispatch: ~
@@ -117,13 +117,10 @@ jobs:
         run: docker compose exec -T php bin/console doctrine:schema:validate --skip-sync
       - name: Validate composer
         run: docker compose exec -T php composer validate
+      # Bloquant : un avis de sécurité sans correctif possible s'accepte explicitement,
+      # avec sa justification, dans config.audit.ignore de api/composer.json.
       - name: Check composer vulnerabilities
-        continue-on-error: true
-        run: |
-          if ! output=$(docker compose exec -T php composer audit 2>&1); then
-            echo "::warning title=Vulnérabilités Composer détectées::Le rapport complet est affiché ci-dessous."
-            echo "$output"
-          fi
+        run: docker compose exec -T php composer audit --locked
       - name: Test cs-fixer
         run: docker compose exec -T php php vendor/bin/php-cs-fixer fix src --dry-run --diff --no-ansi
       - name: Static analysis

@@ -1,7 +1,8 @@
 name: PHP image
 
-# Scans the PHP image on every API change and rebuilds it weekly from a freshly
-# pulled base image, without build cache, so Alpine/PHP security patches land.
+# Scans the PHP image on every API change. Every Monday, also triggers the CD
+# (cd.yml, weekly mode) on main and staging: the images deployed from the Scaleway
+# registry are rebuilt without build cache, so Alpine/PHP security patches land.
 
 on:
   pull_request:
@@ -57,47 +58,25 @@ jobs:
           severity: CRITICAL,HIGH
           trivyignores: .trivyignore
 
+  # La prod et la preprod tirent leurs images du registry Scaleway (build-scaleway.yml) :
+  # on relance donc chaque semaine le CD sur main et staging, en mode weekly (sans cache).
+  # Un workflow_dispatch lance avec le GITHUB_TOKEN declenche bien un nouveau run.
+  # cd.yml doit avoir l'input weekly sur les deux branches.
   rebuild:
-    name: Weekly rebuild
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    name: Weekly rebuild (${{ matrix.branch }})
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      packages: write
+      actions: write
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - image: rustinelibre-php
-            target: app_php
-          - image: rustinelibre-caddy
-            target: app_caddypreprod
+        branch:
+          - main
+          - staging
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-      - name: Login to registry
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io/rustinelibre
-          username: _json_key
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Docker metadata
-        id: docker-metadata
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/rustinelibre/${{ matrix.image }}
-          tags: |
-            type=raw,value=main
-            type=schedule,pattern=weekly-{{date 'YYYYMMDD'}}
-      - name: Build and push
-        uses: docker/build-push-action@v7
-        with:
-          context: 'api'
-          file: 'api/Dockerfile'
-          target: ${{ matrix.target }}
-          pull: true
-          no-cache: true
-          push: true
-          tags: ${{ steps.docker-metadata.outputs.tags }}
-          labels: ${{ steps.docker-metadata.outputs.labels }}
+      - name: Trigger CD
+        run: gh workflow run cd.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f weekly=true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ matrix.branch }}
