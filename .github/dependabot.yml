@@ -14,6 +14,15 @@ updates:
     open-pull-requests-limit: 5
     commit-message: { prefix: "chore(deps)" }
     cooldown: { default-days: 7, semver-major-days: 30, semver-patch-days: 3 }
+    # Montees majeures hors contrat TMA (proposees sur devis) : dependabot n'en ouvre plus.
+    # Sans ce bloc, `update-types` des groupes ne suffit pas : une majeure peut quand meme
+    # arriver (PR #389 et #399, symfony 6.4 -> 8.x). Les correctifs de securite mineurs et
+    # patchs restent proposes ; mercure-bundle est en 0.x, ou une mineure casse l'API.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "symfony/mercure-bundle"
+        update-types: ["version-update:semver-minor"]
     groups:
       symfony:
         applies-to: version-updates
@@ -35,6 +44,10 @@ updates:
     open-pull-requests-limit: 3
     commit-message: { prefix: "chore(deps)" }
     cooldown: { default-days: 7, semver-major-days: 30, semver-patch-days: 3 }
+    # Montees majeures hors contrat TMA (proposees sur devis), voir le bloc composer.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-dev:
         applies-to: version-updates
