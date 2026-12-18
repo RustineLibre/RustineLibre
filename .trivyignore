@@ -1,5 +1,7 @@
-CVE-2024-22189
-CVE-2025-30204
-CVE-2025-31481
-CVE-2025-31485
-CVE-2025-59530
+# Vulnerabilites acceptees par Trivy (CI, CD, php-image.yml, security-scan.yml).
+# Une entree par ligne, toujours precedee d'un commentaire date :
+#   # <raison> : pas de correctif mineur au AAAA-MM-JJ, a retirer des <version>
+#   CVE-XXXX-YYYYY
+# 2026-12-18 : les 5 entrees precedentes (CVE-2024-22189, CVE-2025-30204, CVE-2025-31481,
+# CVE-2025-31485, CVE-2025-59530) ont ete retirees : elles ne sont plus detectees dans les
+# images php et caddy (dependances corrigees depuis).

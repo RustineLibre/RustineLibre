@@ -1,0 +1,87 @@
+name: Security scan
+
+# Alerte precoce : chaque matin de jour ouvre, on rejoue sur staging les controles de securite
+# qui, sinon, ne tombent qu'a l'ouverture d'une PR ou au CD (composer audit, Trivy sur les
+# images php et caddy). Un echec ici signale un nouvel avis a traiter avant le prochain
+# deploiement ; il ne bloque rien (workflow non requis).
+# Avis acceptes : config.audit.ignore de api/composer.json et .trivyignore (dates et raisons).
+
+on:
+  schedule:
+    # Du lundi au vendredi a 06:30 UTC
+    - cron: '30 6 * * 1-5'
+  workflow_dispatch: ~
+  pull_request:
+    paths:
+      - '.github/workflows/security-scan.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  composer-audit:
+    name: composer audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      # Meme commande que la CI (ci.yml), sans installer les dependances : seul composer.lock est lu.
+      - name: composer audit
+        run: docker run --rm -v "$PWD/api:/app" -w /app composer:2 audit --locked --no-interaction
+
+  trivy:
+    name: Trivy (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: php
+            target: app_php
+          - image: caddy
+            target: app_caddy
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Comme build-scaleway.yml : la date invalide la couche "apk upgrade", et l'image de base
+      # est re-tiree, pour scanner ce que donnerait un build du jour.
+      - name: Define apk cache bust
+        run: echo "APK_CACHE_BUST=$(date -u +%F)" >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Lecture seule du cache du CD (memes scopes que build-scaleway.yml) pour rester rapide.
+      - name: Build ${{ matrix.target }}
+        uses: docker/build-push-action@v7
+        with:
+          context: api
+          target: ${{ matrix.target }}
+          build-args: APK_CACHE_BUST=${{ env.APK_CACHE_BUST }}
+          pull: true
+          push: false
+          load: true
+          tags: rustinelibre-${{ matrix.image }}:scan
+          cache-from: |
+            type=gha,scope=refs/heads/staging-${{ matrix.image }}
+            type=gha,scope=refs/heads/main-${{ matrix.image }}
+
+      - name: Run Trivy vulnerability scanner
+        # v0.36.0, pinned by SHA (tags of this action were hijacked in 2026-03)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          version: v0.74.0
+          image-ref: rustinelibre-${{ matrix.image }}:scan
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          trivyignores: .trivyignore
