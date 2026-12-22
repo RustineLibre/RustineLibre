@@ -40,7 +40,11 @@ final class AroundFilter extends AbstractFilter
         }
 
         $city = key($value);
-        $coordinates = explode(',', $value[$city]);
+        $coordinates = is_string($value[$city]) ? explode(',', $value[$city]) : [];
+
+        if (!self::areValidCoordinates($coordinates, 3)) {
+            throw new BadRequestHttpException($this->translator->trans('400_badRequest.around.filter', domain: 'validators'));
+        }
 
         $subQuery = $queryBuilder->getEntityManager()->createQueryBuilder()
             ->select('r.id')
@@ -60,6 +64,26 @@ final class AroundFilter extends AbstractFilter
         $queryBuilder->setParameter('around_longitude', $coordinates[1]);
         $queryBuilder->setParameter('around_distance', array_key_exists(2, $coordinates) ? (int) $coordinates[2] : 5000);
         $queryBuilder->setParameter('searchCity', $city);
+    }
+
+    /**
+     * Latitude and longitude are required, the radius is optional: every given value must be numeric.
+     *
+     * @param string[] $coordinates
+     */
+    public static function areValidCoordinates(array $coordinates, int $maxCount = 2): bool
+    {
+        if (count($coordinates) < 2 || count($coordinates) > $maxCount) {
+            return false;
+        }
+
+        foreach ($coordinates as $coordinate) {
+            if (!is_numeric(trim($coordinate))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function getDescription(string $resourceClass): array
