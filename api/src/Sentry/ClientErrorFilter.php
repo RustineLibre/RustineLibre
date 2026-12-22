@@ -9,6 +9,8 @@ use ApiPlatform\Metadata\Exception\InvalidArgumentException as ApiPlatformInvali
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\Exception\ProblemExceptionInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
+use Doctrine\DBAL\Driver\PDO\Exception as DoctrinePdoException;
+use Doctrine\DBAL\Exception\ConnectionException;
 use Sentry\Event;
 use Sentry\EventHint;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -18,9 +20,15 @@ use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExcep
 
 /**
  * Sentry "before_send" callback: client errors (4xx) are not reported, only 5xx and unexpected exceptions.
+ * In non-prod environments, database connection errors are not reported either.
  */
 final class ClientErrorFilter
 {
+    /**
+     * Explicit allow-list: an unknown or empty environment is treated as production.
+     */
+    private const NON_PROD_ENVIRONMENTS = ['nonprod', 'staging', 'preprod'];
+
     public function __invoke(Event $event, ?EventHint $hint = null): ?Event
     {
         $exception = $hint?->exception;
@@ -29,7 +37,35 @@ final class ClientErrorFilter
             return null;
         }
 
+        // Non-prod environments are shut down at night and on weekends: the DB is unreachable while they restart
+        if (null !== $exception
+            && \in_array($event->getEnvironment(), self::NON_PROD_ENVIRONMENTS, true)
+            && $this->isDatabaseConnectionError($exception)
+        ) {
+            return null;
+        }
+
         return $event;
+    }
+
+    private function isDatabaseConnectionError(\Throwable $exception): bool
+    {
+        // Messenger wraps the original exception (HandlerFailedException, TransportException...): walk the chain
+        for ($current = $exception; null !== $current; $current = $current->getPrevious()) {
+            // Also covers ConnectionLost, which extends ConnectionException
+            if ($current instanceof ConnectionException) {
+                return true;
+            }
+
+            if (($current instanceof \PDOException || $current instanceof DoctrinePdoException)
+                && (str_contains($current->getMessage(), 'SQLSTATE[08006]')
+                    || str_contains($current->getMessage(), 'terminating connection due to administrator command'))
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function isClientError(\Throwable $exception): bool
