@@ -48,6 +48,7 @@ import {BikeType} from '@interfaces/BikeType';
 import {City as NominatimCity} from '@interfaces/Nominatim';
 import {City as GouvCity} from '@interfaces/Gouv';
 import {searchCity} from '@utils/apiCity';
+import {getCityCoordinates} from '@helpers/cityCoordinatesHelper';
 import {RepairerType} from '@interfaces/RepairerType';
 import {repairerTypeResource} from '@resources/repairerTypeResource';
 import {Repairer} from '@interfaces/Repairer';
@@ -145,7 +146,10 @@ const SearchRepairer: NextPageWithLayout<SearchRepairerProps> = ({
       page: number = currentPage,
       searchRadiusSelected: string | null = null
     ): Promise<void> => {
-      if (!selectedBike || !city || isLoading) {
+      // A city typed as free text (no option selected) has no coordinates:
+      // never send "undefined" coordinates to the API.
+      const cityCoordinates = getCityCoordinates(city);
+      if (!selectedBike || !city || !cityCoordinates || isLoading) {
         return;
       }
 
@@ -162,20 +166,24 @@ const SearchRepairer: NextPageWithLayout<SearchRepairerProps> = ({
         enabled: 'true',
       };
 
-      if (city) {
-        const aroundFilterKey: string = `around[${city.name}]`;
-        params[aroundFilterKey] = `${city.lat},${city.lon},${
-          searchRadiusSelected !== null ? searchRadiusSelected : searchRadius
-        }`;
-      }
+      const aroundFilterKey: string = `around[${city.name}]`;
+      params[aroundFilterKey] = `${cityCoordinates.lat},${
+        cityCoordinates.lon
+      },${searchRadiusSelected !== null ? searchRadiusSelected : searchRadius}`;
+
+      // The proximity sort always uses the coordinates of the current city.
+      const orderByValue =
+        orderBy?.key === 'proximity'
+          ? `${cityCoordinates.lat},${cityCoordinates.lon}`
+          : orderBy?.value;
 
       if (orderBy && filterBy) {
-        const {key: sortKey, value: sortValue} = orderBy;
+        const {key: sortKey} = orderBy;
+        const sortValue = orderByValue as string;
         const {key: filterKey, value: filterValue} = filterBy;
         params = {...params, [sortKey]: sortValue, [filterKey]: filterValue};
       } else if (orderBy) {
-        const {key, value} = orderBy;
-        params = {...params, [key]: value};
+        params = {...params, [orderBy.key]: orderByValue as string};
       } else if (filterBy) {
         const {key, value} = filterBy;
         params = {...params, [key]: value};
@@ -332,7 +340,10 @@ const SearchRepairer: NextPageWithLayout<SearchRepairerProps> = ({
     if (sortOption === 'availability') {
       value = 'ASC';
     } else if (sortOption === 'proximity') {
-      value = `${city?.lat},${city?.lon}`;
+      const cityCoordinates = getCityCoordinates(city);
+      value = cityCoordinates
+        ? `${cityCoordinates.lat},${cityCoordinates.lon}`
+        : '';
     }
 
     setOrderBy({
