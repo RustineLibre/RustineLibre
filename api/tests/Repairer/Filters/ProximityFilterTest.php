@@ -23,4 +23,19 @@ class ProximityFilterTest extends AbstractTestCase
         $newResponseData = $newResponse->toArray();
         $this->assertEquals($thirdName, $newResponseData['hydra:member'][0]['name']);
     }
+
+    /**
+     * @dataProvider invalidCoordinatesProvider
+     */
+    public function testProximityFilterWithInvalidCoordinatesReturnsBadRequest(string $query): void
+    {
+        static::createClient()->request('GET', '/repairers?'.$query);
+        $this->assertResponseStatusCodeSame(400);
+    }
+
+    public static function invalidCoordinatesProvider(): iterable
+    {
+        yield 'undefined coordinates' => ['proximity=undefined,undefined'];
+        yield 'missing longitude' => ['proximity=50.623932'];
+    }
 }

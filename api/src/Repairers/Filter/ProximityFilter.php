@@ -30,13 +30,13 @@ final class ProximityFilter extends AbstractFilter
             return;
         }
 
-        try {
-            $coordinates = explode(',', $value);
-            $latitude = $coordinates[0];
-            $longitude = $coordinates[1];
-        } catch (\Exception $exception) {
+        $coordinates = is_string($value) ? explode(',', $value) : [];
+
+        if (!AroundFilter::areValidCoordinates($coordinates)) {
             throw new BadRequestHttpException($this->translator->trans('400_badRequest.proximity.filter', domain: 'validators'));
         }
+
+        [$latitude, $longitude] = $coordinates;
 
         $queryBuilder->addSelect('ST_Distance(o.gpsPoint, ST_SetSRID(ST_MakePoint(:proximity_latitude, :proximity_longitude), 4326)) as HIDDEN distance');
         $queryBuilder->setParameter('proximity_latitude', $latitude);

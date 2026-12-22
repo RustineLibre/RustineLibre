@@ -67,4 +67,21 @@ class AroundFilterTest extends AbstractTestCase
         $this->assertEquals(1, $responseContent['hydra:totalItems']);
         $this->assertEquals('Au réparateur de bicyclettes', $responseContent['hydra:member'][0]['name']);
     }
+
+    /**
+     * @dataProvider invalidCoordinatesProvider
+     */
+    public function testAroundFilterWithInvalidCoordinatesReturnsBadRequest(string $query): void
+    {
+        static::createClient()->request('GET', '/repairers?'.$query);
+        $this->assertResponseStatusCodeSame(400);
+    }
+
+    public static function invalidCoordinatesProvider(): iterable
+    {
+        yield 'undefined coordinates' => ['around[undefined]=undefined,undefined,5000'];
+        yield 'undefined longitude' => ['around[lille]=50.621917,undefined,5000'];
+        yield 'missing longitude' => ['around[lille]=50.621917'];
+        yield 'non numeric radius' => ['around[lille]=50.621917,3.063398,undefined'];
+    }
 }
