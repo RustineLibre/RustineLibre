@@ -82,7 +82,9 @@
                 "GHSA-w5jw-x8fm-533g": "Fixed only in API Platform 4.4.9 (major upgrade, not in TMA scope). Accepted until the API Platform 4 upgrade. Checked 2026-12-18: correctif seulement en API Platform 4.x (majeure, sur devis).",
                 "GHSA-cwhh-732q-p35c": "Fixed only in API Platform 4.4.7 (major upgrade, not in TMA scope). Accepted until the API Platform 4 upgrade. Checked 2026-12-18: correctif seulement en API Platform 4.x (majeure, sur devis).",
                 "GHSA-8v47-3hr7-pqm3": "Property-level securityPostDenormalize only; this API uses it at operation level. Fixed only in API Platform 4.4.7. Checked 2026-12-18: correctif seulement en API Platform 4.x (majeure, sur devis).",
-                "GHSA-35f3-vw58-447m": "GraphQL only; this API does not expose GraphQL. Fixed only in API Platform 4.4.7. Checked 2026-12-18: correctif seulement en API Platform 4.x (majeure, sur devis)."
+                "GHSA-35f3-vw58-447m": "GraphQL only; this API does not expose GraphQL. Fixed only in API Platform 4.4.7. Checked 2026-12-18: correctif seulement en API Platform 4.x (majeure, sur devis).",
+                "GHSA-f4fw-x2vr-6r6w": "Fixed only in API Platform 4.4.13 (major upgrade, not in TMA scope). Request bodies that are not an object are rejected by App\\Serializer\\RequestBodyDenormalizer. Checked 2026-12-28.",
+                "GHSA-gmjj-x67f-pwrf": "Property-level securityPostDenormalize only; this API uses it at operation level. Fixed only in API Platform 4.4.13 (major upgrade, not in TMA scope). Checked 2026-12-28."
             }
         },
         "allow-plugins": {
