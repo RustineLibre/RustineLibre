@@ -3,12 +3,21 @@ import {jwtDecode} from '@helpers/JWTDecoder';
 const AUTH_TOKEN = 'rustinelibre_token';
 const AUTH_REFRESH_TOKEN = 'rustinelibre_refresh_token';
 
+// Reading window.localStorage throws a SecurityError when the browser blocks site data
+export const getLocalStorage = (): Storage | null => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
 export const setToken = (token: string): void => {
-  localStorage?.setItem(AUTH_TOKEN, token);
+  getLocalStorage()?.setItem(AUTH_TOKEN, token);
 };
 
 export const getToken = (): string | null => {
-  return localStorage?.getItem(AUTH_TOKEN) || null;
+  return getLocalStorage()?.getItem(AUTH_TOKEN) || null;
 };
 
 export const getRoles = (): string[] | null => {
@@ -17,17 +26,17 @@ export const getRoles = (): string[] | null => {
 };
 
 export const removeToken = (): void => {
-  localStorage?.removeItem(AUTH_TOKEN);
+  getLocalStorage()?.removeItem(AUTH_TOKEN);
 };
 
 export const setRefreshToken = (token: string): void => {
-  localStorage?.setItem(AUTH_REFRESH_TOKEN, token);
+  getLocalStorage()?.setItem(AUTH_REFRESH_TOKEN, token);
 };
 
 export const getRefreshToken = (): string | null => {
-  return localStorage?.getItem(AUTH_REFRESH_TOKEN) || null;
+  return getLocalStorage()?.getItem(AUTH_REFRESH_TOKEN) || null;
 };
 
 export const removeRefreshToken = (): void => {
-  localStorage?.removeItem(AUTH_REFRESH_TOKEN);
+  getLocalStorage()?.removeItem(AUTH_REFRESH_TOKEN);
 };
