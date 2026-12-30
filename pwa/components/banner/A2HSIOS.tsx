@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {DAYS_TO_ADD_FOR_NEW_PROPOSAL} from '@constants/A2HS';
+import {getLocalStorage} from '@helpers/localHelper';
 import theme from 'styles/theme';
 import LetterR from '@components/common/LetterR';
 import {Box, IconButton, Typography, useMediaQuery} from '@mui/material';
@@ -37,7 +38,7 @@ export const A2HSIOS = (): JSX.Element => {
 
   const handleClose = (): void => {
     const date = new Date();
-    localStorage.setItem(
+    getLocalStorage()?.setItem(
       'rustine_libre_pwa_banner_future_proposal',
       new Date(
         date.setDate(date.getDate() + DAYS_TO_ADD_FOR_NEW_PROPOSAL)
@@ -47,7 +48,7 @@ export const A2HSIOS = (): JSX.Element => {
   };
 
   useEffect(() => {
-    const futureDateProposal = localStorage.getItem(
+    const futureDateProposal = getLocalStorage()?.getItem(
       'rustine_libre_pwa_banner_future_proposal'
     );
     if (futureDateProposal && new Date() <= new Date(futureDateProposal)) {
