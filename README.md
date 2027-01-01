@@ -204,6 +204,10 @@ Sentry est optionnel : tant que les DSN sont vides (local, CI, tests, build), il
 
 Les variables `NEXT_PUBLIC_*` sont figées au build de l'image : changer le DSN de la PWA demande de reconstruire l'image. Les erreurs 4xx de l'API ne sont pas remontées (`App\Sentry\ClientErrorFilter`), `send_default_pii` est à `false`, pas de replay.
 
+## Recherche de ville
+
+L'autocomplétion des villes de la PWA interroge l'API publique [geo.api.gouv.fr](https://geo.api.gouv.fr/decoupage-administratif/communes) (`pwa/utils/geoApi.ts`), sans clé. `NEXT_PUBLIC_GEO_API_URL` (optionnelle, figée au **build** de l'image) permet de viser une autre adresse exposant la même API ; vide, `https://geo.api.gouv.fr` est utilisée.
+
 ## Synchro google calendar
 La plateforme permet aux réparateurs de synchroniser l'agenda de leurs RDV rustine libre avec leurs agendas google, pour ce faire
 l'application a besoin de credentials google oauth qu'il faut renseigner dans le fichier .env et lancer la commande suivante

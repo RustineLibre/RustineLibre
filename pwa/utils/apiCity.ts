@@ -1,12 +1,13 @@
 import {Street} from '@interfaces/Street';
-import {CityAddress, City as Gouv} from '@interfaces/Gouv';
+import {CityAddress} from '@interfaces/Gouv';
 import {City} from '@interfaces/City';
+import {searchGeoCities} from '@utils/geoApi';
 
 export const searchCity = async (
   search: string,
   useNominatim: boolean = false
 ) => {
-  return useNominatim ? nominatimCities(search) : gouvCities(search);
+  return useNominatim ? nominatimCities(search) : searchGeoCities(search);
 };
 
 const nominatimCities = async (search: string) => {
@@ -18,22 +19,6 @@ const nominatimCities = async (search: string) => {
     return await response.json();
   } catch (e) {
     return [];
-  }
-};
-
-const gouvCities = async (search: string) => {
-  search = encodeURIComponent(search);
-
-  try {
-    const response = await fetch(
-      `https://api-address-09a561047853.herokuapp.com/api/cities?nom_commune_ou_code_postal=${search}`
-    );
-
-    const data = await response.json();
-
-    return data['hydra:member'];
-  } catch (e) {
-    return console.error(e);
   }
 };
 
